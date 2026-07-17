@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Al Kabeer Water & Gas</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #0f1923; color: #e0e6ed; min-height: 100vh; }
+
+#loginPage { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #0f1923; }
+.login-box { background: #1a2535; border-radius: 16px; padding: 40px 32px; width: 320px; border: 1px solid #2a3a4a; }
+.app-logo {
+  width: 64px; height: 64px; border-radius: 16px; margin: 0 auto 14px;
+  background: linear-gradient(135deg, #1565c0, #0d47a1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px; font-weight: 900; color: white; box-shadow: 0 4px 14px rgba(21,101,192,0.5);
+}
+.login-logo { text-align: center; margin-bottom: 28px; }
+.login-logo h1 { color: #4fc3f7; font-size: 22px; font-weight: 700; }
+.login-logo p { color: #78909c; font-size: 12px; margin-top: 4px; }
+.login-box input {
+  width: 100%; padding: 12px 14px; background: #0f1923; border: 1px solid #2a3a4a;
+  border-radius: 8px; font-size: 14px; margin-bottom: 12px; outline: none; color: #e0e6ed;
+}
+.login-box input:focus { border-color: #4fc3f7; }
+.login-box button { width: 100%; padding: 13px; background: #1565c0; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+#loginError { color: #ef5350; font-size: 13px; margin-top: 8px; text-align: center; }
+
+#mainApp { display: none; }
+.topbar { background: #1a2535; padding: 12px 16px; border-bottom: 1px solid #2a3a4a; }
+.topbar-head { display:flex; align-items:center; gap:10px; }
+.mini-logo {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: linear-gradient(135deg, #1565c0, #0d47a1);
+  display:flex; align-items:center; justify-content:center; font-weight:900; color:white; font-size:16px; flex-shrink:0;
+}
+.topbar-title { font-size: 10px; color: #4fc3f7; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.topbar-main { font-size: 17px; font-weight: 700; color: #e0e6ed; margin: 1px 0; }
+.topbar-sub { font-size: 11px; color: #78909c; }
+.topbar-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.btn { padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; }
+.btn-excel { background: #1b5e20; color: #a5d6a7; }
+.btn-print { background: #1565c0; color: #90caf9; }
+.btn-logout { background: #b71c1c; color: #ef9a9a; }
+.user-badge { background: #0f1923; border: 1px solid #2a3a4a; color: #4fc3f7; padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+
+.tab-bar { display: flex; border-bottom: 1px solid #2a3a4a; background: #1a2535; }
+.tab { padding: 12px 20px; font-size: 13px; font-weight: 600; cursor: pointer; color: #78909c; border-bottom: 3px solid transparent; }
+.tab.active { color: #4fc3f7; border-bottom-color: #4fc3f7; }
+
+.period-bar { background: #1a2535; padding: 10px 16px; border-bottom: 1px solid #2a3a4a; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.period-bar label { font-size: 12px; color: #78909c; font-weight: 600; }
+.period-bar select { background: #0f1923; border: 1px solid #2a3a4a; color: #e0e6ed; padding: 6px 10px; border-radius: 6px; font-size: 13px; outline: none; }
+.half-btn { padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid #2a3a4a; background: #0f1923; color: #78909c; }
+.half-btn.active { background: #1565c0; color: white; border-color: #1565c0; }
+.sync-badge { font-size: 11px; color: #4caf50; margin-left: 4px; }
+
+.table-wrap { overflow-x: auto; }
+table.main-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1300px; }
+table.main-table thead th { background: #1a2535; color: #78909c; padding: 8px 6px; text-align: center; font-size: 10px; font-weight: 700; border-bottom: 1px solid #2a3a4a; white-space: nowrap; }
+table.main-table thead th.date-col { text-align: left; padding-left: 14px; min-width: 90px; }
+table.main-table tbody tr { border-bottom: 1px solid #1a2535; }
+table.main-table tbody tr:hover { background: #1a2535; }
+table.main-table tbody td { padding: 6px; text-align: center; color: #b0bec5; }
+table.main-table tbody td.date-cell { text-align: left; padding-left: 14px; color: #e0e6ed; font-weight: 600; font-size: 12px; white-space: nowrap; }
+.r-input { background: transparent; border: none; color: #e0e6ed; font-size: 13px; text-align: center; width: 72px; outline: none; border-bottom: 1px solid #2a3a4a; padding: 2px; }
+.r-input:focus { border-bottom-color: #4fc3f7; color: #4fc3f7; }
+.cw { color: #4fc3f7; font-weight: 600; font-size: 11px; }
+.cg { color: #ffa726; font-weight: 600; font-size: 11px; }
+.cd { color: #37474f; }
+.by-cell { color: #546e7a; font-size: 11px; }
+.del-btn { background: #b71c1c; color: #ef9a9a; border: none; border-radius: 4px; padding: 4px 8px; font-size: 11px; cursor: pointer; }
+.total-row td { background: #1a2535; color: #e0e6ed; font-weight: 700; border-top: 2px solid #4fc3f7; }
+
+.add-form { padding: 16px; }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 11px; color: #78909c; margin-bottom: 6px; font-weight: 700; letter-spacing: 0.5px; }
+.form-group input, .form-group select { width: 100%; max-width: 400px; background: #1a2535; border: 1px solid #2a3a4a; color: #e0e6ed; padding: 10px 12px; border-radius: 6px; font-size: 14px; outline: none; }
+.form-group input:focus { border-color: #4fc3f7; }
+.meters-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 600px; margin-bottom: 14px; }
+.mg { background: #1a2535; border-radius: 8px; padding: 10px; border: 1px solid #2a3a4a; }
+.mg-type { font-size: 10px; margin-bottom: 3px; }
+.mg-type.w { color: #4fc3f7; }
+.mg-type.g { color: #ffa726; }
+.mg-label { font-size: 11px; color: #90a4ae; margin-bottom: 6px; }
+.mg input { width: 100%; background: #0f1923; border: 1px solid #2a3a4a; color: #e0e6ed; padding: 8px; border-radius: 4px; font-size: 14px; outline: none; text-align: center; }
+.mg input:focus { border-color: #4fc3f7; }
+.btn-save-big { background: #1565c0; color: white; padding: 13px 28px; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; max-width: 400px; width: 100%; }
+.btn-save-big:active { background: #0d47a1; }
+.save-msg { color: #4caf50; font-size: 13px; margin-top: 10px; font-weight: 600; }
+.err-msg { color: #ef5350; font-size: 13px; margin-top: 10px; }
+
+/* EDIT MODAL */
+.modal-overlay { display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.6); z-index:1000; align-items:center; justify-content:center; padding:16px; }
+.modal-overlay.show { display:flex; }
+.modal-box { background:#1a2535; border-radius:12px; padding:20px; width:100%; max-width:420px; max-height:85vh; overflow-y:auto; border:1px solid #2a3a4a; }
+.modal-box h3 { color:#4fc3f7; font-size:16px; margin-bottom:14px; }
+.modal-close { float:right; background:none; border:none; color:#78909c; font-size:20px; cursor:pointer; }
+
+@media print {
+  body { background: white !important; color: black !important; font-family: Arial, sans-serif; }
+  #loginPage, .topbar, .tab-bar, .period-bar, #addReading, #editReading, .del-btn { display: none !important; }
+  #readingLog { display: block !important; }
+  #readingLog > .print-header, #readingLog > .table-wrap { display: none !important; }
+  #printPages { display: block !important; }
+  .print-page { page-break-after: always; }
+  .print-page:last-child { page-break-after: auto; }
+  .print-page .print-header h2 { font-size: 14px; font-weight: 700; color: black; text-align:center; }
+  .print-page .print-header p { font-size: 11px; color: #333; text-align:center; margin-bottom:8px; }
+  table.main-table { width:100%; min-width: unset; font-size: 8px; border-collapse: collapse; }
+  table.main-table th, table.main-table td { border: 1px solid #888; }
+  table.main-table thead th { background: #1a3a5c !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 3px 4px; }
+  table.main-table tbody td { padding: 3px 4px; color: black !important; text-align:center; }
+  table.main-table tbody td.date-cell { text-align:left; padding-left:6px; }
+  .total-row td { background: #e3f2fd !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-weight:700; }
+  @page { size: A4 landscape; margin: 8mm; }
+}
+.print-header { display: none; }
+#printPages { display: none; }
+</style>
+</head>
+<body>
+
+<div id="loginPage">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="app-logo">W</div>
+      <h1>Al Kabeer Group</h1>
+      <p>Cascade Marine Food – Sharjah</p>
+      <p style="color:#546e7a;font-size:11px;margin-top:2px">Daily Water & Gas Reading Log</p>
+    </div>
+    <form onsubmit="doLogin(); return false;" autocomplete="on">
+      <input type="email" id="uIn" name="email" placeholder="Email" autocomplete="username" autocapitalize="none">
+      <input type="password" id="pIn" name="password" placeholder="Password" autocomplete="current-password">
+      <button type="submit">Sign In</button>
+    </form>
+    <div id="loginError"></div>
+  </div>
+</div>
+
+<div id="mainApp">
+  <div class="topbar">
+    <div class="topbar-head">
+      <div class="mini-logo">W</div>
+      <div>
+        <div class="topbar-title">Al Kabeer Group</div>
+        <div class="topbar-main">Cascade Marine Food – Sharjah</div>
+        <div class="topbar-sub">Daily Water & Gas Reading Log</div>
+      </div>
+    </div>
+    <div class="topbar-btns">
+      <span class="user-badge" id="userBadge">👤 KAVI</span>
+      <button class="btn btn-excel" onclick="exportCSV()">📊 CSV / Excel</button>
+      <button class="btn btn-print" onclick="window.print()">🖨 Print / PDF</button>
+      <button class="btn btn-logout" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab active" id="tabLog" onclick="showTab('log')">📋 Reading Log</div>
+    <div class="tab" id="tabAdd" onclick="showTab('add')">➕ Add Reading</div>
+  </div>
+
+  <div id="readingLog">
+    <div class="period-bar">
+      <label>Month:</label>
+      <select id="monthSel" onchange="loadData()">
+        <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option><option value="4">Apr</option>
+        <option value="5">May</option><option value="6">Jun</option><option value="7">Jul</option><option value="8">Aug</option>
+        <option value="9">Sep</option><option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+      </select>
+      <select id="yearSel" onchange="loadData()">
+        <option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option>
+      </select>
+      <span class="sync-badge" id="syncBadge"></span>
+    </div>
+    <div class="print-header" id="printHeader">
+      <h2>CASCADE MARINE FOOD – SHARJAH</h2>
+      <p id="printSubTitle">Daily Water & Gas Reading Log</p>
+    </div>
+    <div class="table-wrap">
+      <table class="main-table">
+        <thead id="tHead"></thead>
+        <tbody id="tBody"></tbody>
+      </table>
+    </div>
+    <div id="printPages"></div>
+  </div>
+
+  <div id="addReading" style="display:none">
+    <div class="add-form">
+      <div class="form-group"><label>DATE</label><input type="date" id="addDate" onchange="onAddDateChange()"></div>
+      <div class="meters-grid" id="mgGrid"></div>
+      <div class="form-group"><label>READING BY</label><input type="text" id="addBy" placeholder="Name" readonly></div>
+      <button class="btn-save-big" onclick="saveReading()">💾 Save Reading</button>
+      <div class="save-msg" id="saveMsg"></div>
+      <div class="err-msg" id="errMsg"></div>
+    </div>
+  </div>
+
+  <div id="editReading" style="display:none">
+    <div class="add-form">
+      <div class="form-group"><label>DATE (read-only)</label><input type="date" id="editDate" disabled></div>
+      <div class="meters-grid" id="editGrid"></div>
+      <div class="form-group"><label>READING BY</label><input type="text" id="editBy"></div>
+      <button class="btn-save-big" onclick="saveEdit()">💾 Update Reading</button>
+      <button class="btn-save-big" style="background:#b71c1c;margin-top:8px" onclick="deleteEdit()">🗑 Delete This Day</button>
+      <button class="btn-save-big" style="background:#37474f;margin-top:8px" onclick="cancelEdit()">← Back to Log</button>
+      <div class="save-msg" id="editMsg"></div>
+    </div>
+  </div>
+</div>
+
+
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCNxwFsP4rAeoJDHaQLwQROjzsm5M5uvsA",
+  authDomain: "al-kabeer-meter-reading-56b32.firebaseapp.com",
+  databaseURL: "https://al-kabeer-meter-reading-56b32-default-rtdb.firebaseio.com",
+  projectId: "al-kabeer-meter-reading-56b32",
+  storageBucket: "al-kabeer-meter-reading-56b32.firebasestorage.app",
+  messagingSenderId: "29889445282",
+  appId: "1:29889445282:web:458af2b5fb927aaee806fb"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const auth = firebase.auth();
+
+const USERS = {
+  'kavikrishna35@gmail.com': {pass:'Kavi@2025', name:'Kavi'},
+  'mohdsalim@al-kabeer.com': {pass:'Salim@2025', name:'Salim'},
+  'dileep@cascademarine.com': {pass:'Dileep@2025', name:'Dileep'},
+  'vidhu@cascademarine.com': {pass:'Vidhu@2025', name:'Vidhu'},
+  'adharsh@al-kabeer.com': {pass:'Adharsh@2025', name:'Adharsh'},
+  'sudeep@al-kabeer.com': {pass:'Sudeep@2025', name:'Sudeep'}
+};
+
+const COLS = [
+  {id:'sf1_w',  name:'Factory SF-1',     detail:'AC:8731732471|Con:6310331010', mf:220, t:'w'},
+  {id:'tlt_w',  name:'Toilet Block-C',   detail:'AC:7688773639|Con:6308840013', mf:220, t:'w'},
+  {id:'mes_w',  name:'Mess Block-A',     detail:'AC:5172745816|Con:6308950010', mf:220, t:'w'},
+  {id:'mes_g',  name:'Mess Block-A',     detail:'Gas MF-1',                     mf:1,   t:'g'},
+  {id:'cld_w',  name:'Cold Store 1&2',   detail:'AC:5131669111|Con:6310331011', mf:220, t:'w'},
+  {id:'sf2_w',  name:'Factory SF-2',     detail:'AC:4537128760|Con:6310331016', mf:220, t:'w'},
+  {id:'sf2_g',  name:'Factory SF-2',     detail:'Gas MF-1',                     mf:1,   t:'g'},
+  {id:'dry_w',  name:'Dry Store Blk-A',  detail:'AC:2375215240|Con:6310340010', mf:220, t:'w'},
+  {id:'abl_w',  name:'A Block',          detail:'Water MF-220',                 mf:220, t:'w'},
+  {id:'bbl_w',  name:'B Block',          detail:'Water MF-220',                 mf:220, t:'w'},
+];
+
+const MONTHS=['','January','February','March','April','May','June','July','August','September','October','November','December'];
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+let currentUser='', currentUserName='', currentPeriod=1, allData={}, editingDk=null;
+
+function doLogin(){
+  const u=document.getElementById('uIn').value.trim().toLowerCase();
+  const p=document.getElementById('pIn').value;
+  document.getElementById('loginError').textContent='';
+  if(!USERS[u]){
+    document.getElementById('loginError').textContent='Invalid email or password';
+    return;
+  }
+  auth.signInWithEmailAndPassword(u, p)
+    .then(function(){
+      currentUser=u;
+      currentUserName=USERS[u].name;
+      showApp();
+    })
+    .catch(function(err){
+      document.getElementById('loginError').textContent='Invalid email or password';
+    });
+}
+
+function showApp(){
+  document.getElementById('loginPage').style.display='none';
+  document.getElementById('mainApp').style.display='block';
+  document.getElementById('userBadge').textContent='👤 '+currentUserName.toUpperCase();
+  document.getElementById('addBy').value=currentUserName;
+  initApp();
+}
+
+// Firebase keeps the login session automatically (survives app close/reopen).
+// This fires on load, and again whenever sign-in/sign-out happens.
+auth.onAuthStateChanged(function(user){
+  if(user && user.email && USERS[user.email.toLowerCase()]){
+    const email = user.email.toLowerCase();
+    currentUser = email;
+    currentUserName = USERS[email].name;
+    showApp();
+  } else if(!user){
+    document.getElementById('loginPage').style.display='flex';
+    document.getElementById('mainApp').style.display='none';
+  }
+});
+
+function doLogout(){
+  auth.signOut().then(function(){
+    document.getElementById('loginPage').style.display='flex';
+    document.getElementById('mainApp').style.display='none';
+    document.getElementById('uIn').value='';
+    document.getElementById('pIn').value='';
+    document.getElementById('loginError').textContent='';
+    allData={};
+  });
+}
+document.getElementById('pIn').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+function initApp(){
+  const now=new Date();
+  document.getElementById('monthSel').value=now.getMonth()+1;
+  document.getElementById('addDate').value=now.toISOString().split('T')[0];
+  loadData();
+}
+function getPath(){
+  const y=document.getElementById('yearSel').value;
+  const m=String(document.getElementById('monthSel').value).padStart(2,'0');
+  return 'wg/'+y+'/'+m;
+}
+function getDays(){
+  const y=parseInt(document.getElementById('yearSel').value);
+  const m=parseInt(document.getElementById('monthSel').value);
+  const dim=new Date(y,m,0).getDate();
+  return Array.from({length:dim},(_,i)=>i+1);
+}
+
+function loadData(){
+  const sb=document.getElementById('syncBadge');
+  sb.textContent='loading...';
+  db.ref(getPath()).once('value').then(snap=>{
+    allData=snap.val()||{};
+    renderTable();
+    sb.textContent='● live sync';
+    if(document.getElementById('addReading').style.display!=='none')onAddDateChange();
+  }).catch(()=>{allData={};renderTable();sb.textContent='⚠ offline';});
+}
+
+function renderTable(){
+  const y=parseInt(document.getElementById('yearSel').value);
+  const m=parseInt(document.getElementById('monthSel').value);
+  const days=getDays();
+  document.getElementById('printSubTitle').textContent='Daily Water & Gas Reading Log | '+MONTHS[m]+' '+y;
+
+  let h='<tr><th class="date-col">DATE</th>';
+  COLS.forEach(c=>{
+    const icon=c.t==='w'?'💧':'🔥';
+    h+='<th colspan="3">'+icon+' '+c.name+'<br><span style="font-size:9px;color:#546e7a;font-weight:400">'+(c.t==='w'?'Water':'Gas')+' MF-'+c.mf+'</span></th>';
+  });
+  h+='<th>By</th><th>Edit</th></tr>';
+  h+='<tr><th class="date-col"></th>';
+  COLS.forEach(c=>{
+    h+='<th style="font-size:9px">Reading</th><th style="font-size:9px">+Unit</th><th style="font-size:9px;color:'+(c.t==='w'?'#4fc3f7':'#ffa726')+'">Actual</th>';
+  });
+  h+='<th></th><th></th></tr>';
+  document.getElementById('tHead').innerHTML=h;
+
+  let b='';
+  let grandTotals=COLS.map(()=>0);
+  let grandHas=false;
+  let firstVals=COLS.map(()=>null);
+  let lastVals=COLS.map(()=>null);
+
+  days.forEach((day,idx)=>{
+    const dk=y+'-'+String(m).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+    const pd=idx>0?days[idx-1]:null;
+    const pk=pd?y+'-'+String(m).padStart(2,'0')+'-'+String(pd).padStart(2,'0'):null;
+    const row=allData[dk]||{};
+    const prev=pk?(allData[pk]||{}):{};
+    const d=new Date(y,m-1,day);
+    b+='<tr>';
+    b+='<td class="date-cell">'+String(day).padStart(2,'0')+'/'+String(m).padStart(2,'0')+'<br><span style="font-size:10px;color:#546e7a">'+DN[d.getDay()]+'</span></td>';
+    COLS.forEach((c,ci)=>{
+      const val=row[c.id]!==undefined?row[c.id]:'';
+      const pval=prev[c.id]!==undefined?prev[c.id]:'';
+      const diff = (val!==''&&pval!=='') ? (parseFloat(val)-parseFloat(pval)) : null;
+      const cons=calcCons(val,pval,c.mf);
+      if(cons!=='—'){grandTotals[ci]+=parseFloat(cons);grandHas=true;}
+      if(val!==''){ if(firstVals[ci]===null) firstVals[ci]=val; lastVals[ci]=val; }
+      const cc=c.t==='w'?'cw':'cg';
+      b+='<td>'+(val!==''?val:'<span class="cd">—</span>')+'</td>';
+      b+='<td><span class="'+(diff===null?'cd':cc)+'">'+(diff===null?'—':(diff>=0?'+':'')+diff)+'</span></td>';
+      b+='<td><span class="'+(cons==='—'?'cd':cc)+'">'+cons+'</span></td>';
+    });
+    b+='<td class="by-cell">'+(row.by||'')+'</td>';
+    b+='<td><button class="del-btn" onclick="openEdit(\''+dk+'\')">Edit/Del</button></td>';
+    b+='</tr>';
+  });
+
+  if(grandHas){
+    b+='<tr class="total-row"><td class="date-cell">GRAND TOTAL</td>';
+    COLS.forEach((c,ci)=>{
+      const cc=c.t==='w'?'cw':'cg';
+      b+='<td></td><td></td><td><span class="'+cc+'">'+(grandTotals[ci]>0?grandTotals[ci].toFixed(0):'—')+'</span></td>';
+    });
+    b+='<td></td><td></td></tr>';
+  }
+  document.getElementById('tBody').innerHTML=b;
+  buildPrintPages();
+}
+
+function buildPrintPages(){
+  const y=parseInt(document.getElementById('yearSel').value);
+  const m=parseInt(document.getElementById('monthSel').value);
+  const allDays=getDays();
+  const dayHalves=[allDays.slice(0,15), allDays.slice(15)];
+  const dayLabels=['1–15','16–'+allDays[allDays.length-1]];
+  const half=Math.ceil(COLS.length/2);
+  const meterHalves=[COLS.slice(0,half), COLS.slice(half)];
+  let html='';
+  let pageNum=0;
+  const totalPages = dayHalves.filter(d=>d.length>0).length * meterHalves.length;
+
+  dayHalves.forEach((days,dIdx)=>{
+    if(days.length===0)return;
+    meterHalves.forEach((pageCols,mIdx)=>{
+      pageNum++;
+      let totals=pageCols.map(()=>0);
+      let hasAny=false;
+      html+='<div class="print-page"><div class="print-header" style="display:block"><h2>CASCADE MARINE FOOD – SHARJAH</h2><p>Daily Water & Gas Reading Log | '+MONTHS[m]+' '+y+' | Days '+dayLabels[dIdx]+' | Page '+pageNum+' of '+totalPages+'</p></div>';
+      html+='<table class="main-table"><thead><tr><th class="date-col">DATE</th>';
+      pageCols.forEach(c=>{
+        const icon=c.t==='w'?'💧':'🔥';
+        html+='<th colspan="3">'+icon+' '+c.name+'<br><span style="font-size:8px;font-weight:400">'+(c.t==='w'?'Water':'Gas')+' MF-'+c.mf+'</span></th>';
+      });
+      html+='<th>By</th></tr><tr><th class="date-col"></th>';
+      pageCols.forEach(()=>{ html+='<th style="font-size:8px">Read</th><th style="font-size:8px">+Unit</th><th style="font-size:8px">Actual</th>'; });
+      html+='<th></th></tr></thead><tbody>';
+
+      days.forEach((day)=>{
+        const dk=y+'-'+String(m).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+        const idxInAll=allDays.indexOf(day);
+        const pd=idxInAll>0?allDays[idxInAll-1]:null;
+        const pk=pd?y+'-'+String(m).padStart(2,'0')+'-'+String(pd).padStart(2,'0'):null;
+        const row=allData[dk]||{};
+        const prev=pk?(allData[pk]||{}):{};
+        const d=new Date(y,m-1,day);
+        html+='<tr><td class="date-cell">'+String(day).padStart(2,'0')+'/'+String(m).padStart(2,'0')+' '+DN[d.getDay()]+'</td>';
+        pageCols.forEach((c,ci)=>{
+          const val=row[c.id]!==undefined?row[c.id]:'';
+          const pval=prev[c.id]!==undefined?prev[c.id]:'';
+          const diff=(val!==''&&pval!=='')?(parseFloat(val)-parseFloat(pval)):null;
+          const cons=calcCons(val,pval,c.mf);
+          if(cons!=='—'){totals[ci]+=parseFloat(cons);hasAny=true;}
+          html+='<td>'+val+'</td><td>'+(diff===null?'—':(diff>=0?'+':'')+diff)+'</td><td>'+cons+'</td>';
+        });
+        html+='<td>'+(row.by||'')+'</td></tr>';
+      });
+
+      if(hasAny){
+        html+='<tr class="total-row"><td class="date-cell">GRAND TOTAL</td>';
+        pageCols.forEach((c,ci)=>{ html+='<td></td><td></td><td>'+(totals[ci]>0?totals[ci].toFixed(0):'—')+'</td>'; });
+        html+='<td></td></tr>';
+      }
+      html+='</tbody></table></div>';
+    });
+  });
+
+  document.getElementById('printPages').innerHTML=html;
+}
+
+function calcCons(curr,prev,mf){
+  if(curr===''||curr===undefined||prev===''||prev===undefined)return'—';
+  const d=(parseFloat(curr)-parseFloat(prev))*mf;
+  if(isNaN(d)||d<0)return'—';
+  return d.toFixed(0);
+}
+
+function buildMgGrid(targetId, prefix, data, prevData){
+  data = data || {};
+  prevData = prevData || {};
+  let h='';
+  COLS.forEach(c=>{
+    const tc=c.t==='w'?'w':'g';
+    const icon=c.t==='w'?'💧':'🔥';
+    const val = data[c.id] !== undefined ? data[c.id] : '';
+    const pval = prevData[c.id] !== undefined ? prevData[c.id] : '';
+    h+='<div class="mg"><div class="mg-type '+tc+'">'+icon+' '+(c.t==='w'?'Water':'Gas')+' | MF-'+c.mf+'</div>'+
+      '<div class="mg-label">'+c.name+(pval!==''?' <span style="color:#546e7a">(prev: '+pval+')</span>':'')+'</div>'+
+      '<input type="number" id="'+prefix+'_'+c.id+'" value="'+val+'" placeholder="Reading"></div>';
+  });
+  document.getElementById(targetId||'mgGrid').innerHTML=h;
+}
+
+function getPrevDayData(dateVal){
+  if(!dateVal)return {};
+  const parts=dateVal.split('-');
+  const y=parseInt(parts[0]), m=parseInt(parts[1]), d=parseInt(parts[2]);
+  const prevDate=new Date(y,m-1,d-1);
+  const py=prevDate.getFullYear(), pm=prevDate.getMonth()+1, pd=prevDate.getDate();
+  const pk=py+'-'+String(pm).padStart(2,'0')+'-'+String(pd).padStart(2,'0');
+  // only works if same month is currently loaded
+  if(pm===parseInt(document.getElementById('monthSel').value) && py===parseInt(document.getElementById('yearSel').value)){
+    return allData[pk]||{};
+  }
+  return {};
+}
+
+function onAddDateChange(){
+  const dateVal=document.getElementById('addDate').value;
+  const existing=allData[dateVal]||{};
+  const prev=getPrevDayData(dateVal);
+  buildMgGrid('mgGrid','add',existing,prev);
+}
+
+function saveReading(){
+  const dateVal=document.getElementById('addDate').value;
+  const saveMsg=document.getElementById('saveMsg');
+  const errMsg=document.getElementById('errMsg');
+  saveMsg.textContent='';errMsg.textContent='';
+  if(!dateVal){errMsg.textContent='⚠ Please select a date!';return;}
+  const by=currentUserName;
+  const entry={by:by};
+  let hasAny=false;
+  COLS.forEach(c=>{
+    const v=document.getElementById('add_'+c.id).value.trim();
+    if(v!==''){entry[c.id]=v;hasAny=true;}
+  });
+  if(!hasAny){errMsg.textContent='⚠ Please enter at least one reading!';return;}
+  db.ref(getPath()+'/'+dateVal).update(entry).then(()=>{
+    saveMsg.textContent='✓ Reading saved successfully!';
+    if(!allData[dateVal])allData[dateVal]={};
+    Object.assign(allData[dateVal],entry);
+    setTimeout(()=>saveMsg.textContent='',4000);
+  }).catch(err=>{ errMsg.textContent='⚠ Save failed: '+err.message; });
+}
+
+function showTab(t){
+  document.getElementById('readingLog').style.display=t==='log'?'block':'none';
+  document.getElementById('addReading').style.display=t==='add'?'block':'none';
+  document.getElementById('editReading').style.display='none';
+  document.getElementById('tabLog').classList.toggle('active',t==='log');
+  document.getElementById('tabAdd').classList.toggle('active',t==='add');
+  if(t==='log')loadData();
+  if(t==='add')onAddDateChange();
+}
+
+// EDIT/DELETE - full page
+function openEdit(dk){
+  editingDk=dk;
+  const row=allData[dk]||{};
+  const prev=getPrevDayData(dk);
+  document.getElementById('readingLog').style.display='none';
+  document.getElementById('addReading').style.display='none';
+  document.getElementById('editReading').style.display='block';
+  document.getElementById('tabLog').classList.remove('active');
+  document.getElementById('tabAdd').classList.remove('active');
+  document.getElementById('editDate').value=dk;
+  buildMgGrid('editGrid','edit',row,prev);
+  document.getElementById('editBy').value=row.by||currentUserName;
+  document.getElementById('editMsg').textContent='';
+}
+function cancelEdit(){
+  editingDk=null;
+  showTab('log');
+}
+function saveEdit(){
+  if(!editingDk)return;
+  const entry={by:document.getElementById('editBy').value.trim()||currentUserName};
+  COLS.forEach(c=>{
+    const v=document.getElementById('edit_'+c.id).value.trim();
+    entry[c.id]=v;
+  });
+  db.ref(getPath()+'/'+editingDk).set(entry).then(()=>{
+    document.getElementById('editMsg').textContent='✓ Updated successfully!';
+    allData[editingDk]=entry;
+    setTimeout(()=>{cancelEdit();},900);
+  }).catch(err=>{
+    document.getElementById('editMsg').textContent='⚠ Update failed: '+err.message;
+  });
+}
+function deleteEdit(){
+  if(!editingDk)return;
+  if(!confirm('Delete all readings for '+editingDk+'?'))return;
+  db.ref(getPath()+'/'+editingDk).remove().then(()=>{
+    delete allData[editingDk];
+    cancelEdit();
+  });
+}
+
+function exportCSV(){
+  const y=document.getElementById('yearSel').value;
+  const m=document.getElementById('monthSel').value;
+  const mi=parseInt(m);
+  const days=getDays();
+  let csv='Date,Day';
+  COLS.forEach(c=>{csv+=','+c.name+' '+(c.t==='w'?'Water':'Gas')+' MF-'+c.mf+',Units';});
+  csv+=',By\n';
+  days.forEach((day,idx)=>{
+    const dk=y+'-'+String(mi).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+    const pd=idx>0?days[idx-1]:null;
+    const pk=pd?y+'-'+String(mi).padStart(2,'0')+'-'+String(pd).padStart(2,'0'):null;
+    const row=allData[dk]||{};
+    const prev=pk?(allData[pk]||{}):{};
+    const d=new Date(parseInt(y),mi-1,day);
+    csv+=String(day).padStart(2,'0')+'/'+String(mi).padStart(2,'0')+'/'+y+','+DN[d.getDay()];
+    COLS.forEach(c=>{
+      const val=row[c.id]!==undefined?row[c.id]:'';
+      const pval=prev[c.id]!==undefined?prev[c.id]:'';
+      csv+=','+val+','+calcCons(val,pval,c.mf);
+    });
+    csv+=','+(row.by||'')+'\n';
+  });
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='alkabeer-wg-'+y+'-'+String(mi).padStart(2,'0')+'-p'+currentPeriod+'.csv';
+  a.click();URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
